@@ -1,3 +1,5 @@
+"use client";
+
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,22 +11,59 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormEvent, useState } from "react";
+import { signIn } from "next-auth/react";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 export function LoginForm({
 	className,
 	...props
 }: React.ComponentProps<"div">) {
+	const router = useRouter();
+	const [formData, setFormData] = useState({ email: "", password: "" });
+	const [loading, setLoading] = useState(false);
+
+	const handleChange = (e: any) => {
+		const { name, value } = e.target;
+		setFormData((prev) => ({
+			...prev,
+			[name]: value,
+		}));
+	};
+
+	const handleLogin = async (e: FormEvent) => {
+		e.preventDefault();
+
+		setLoading(true);
+
+		const res = await signIn("credentials", {
+			redirect: false,
+			email: formData.email,
+			password: formData.password,
+		});
+
+		if (res?.ok) {
+			toast.success("Logged in Successfully");
+			router.push("/dashboard");
+		} else {
+			toast.error("Invalid Credential");
+		}
+
+		setLoading(false);
+	};
+
 	return (
 		<div className={cn("flex flex-col gap-6", className)} {...props}>
 			<Card>
 				<CardHeader className="text-center">
-					<CardTitle className="text-xl">Welcome back</CardTitle>
+					<CardTitle className="text-xl">Login</CardTitle>
 					<CardDescription>
 						Please enter your credential to continue
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
-					<form>
+					<form onSubmit={handleLogin}>
 						<div className="grid gap-6">
 							<div className="grid gap-6">
 								<div className="grid gap-3">
@@ -32,6 +71,9 @@ export function LoginForm({
 									<Input
 										id="email"
 										type="email"
+										name="email"
+										value={formData.email}
+										onChange={handleChange}
 										placeholder="m@example.com"
 										required
 									/>
@@ -46,10 +88,17 @@ export function LoginForm({
 											Forgot your password?
 										</a>
 									</div>
-									<Input id="password" type="password" required />
+									<Input
+										id="password"
+										type="password"
+										required
+										name="password"
+										value={formData.password}
+										onChange={handleChange}
+									/>
 								</div>
-								<Button type="submit" className="w-full">
-									Login
+								<Button type="submit" className="w-full" disabled={loading}>
+									{loading ? "Logging in ..." : "Login"}
 								</Button>
 							</div>
 							<div className="text-center text-sm">
