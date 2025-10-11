@@ -15,6 +15,7 @@ import { FormEvent, useState } from "react";
 import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { Link } from "lucide-react";
 
 export function LoginForm({
 	className,
@@ -102,10 +103,10 @@ export function LoginForm({
 								</Button>
 							</div>
 							<div className="text-center text-sm">
-								Don&apos;t have an account?{" "}
-								<a href="#" className="underline underline-offset-4">
-									Sign up
-								</a>
+								Don&apos;t have an account?
+								<Link href="#" className="underline underline-offset-4">
+									Register
+								</Link>
 							</div>
 						</div>
 					</form>
