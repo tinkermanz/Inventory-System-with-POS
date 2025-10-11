@@ -33,8 +33,8 @@ const handler = NextAuth({
 					name: data.user.username,
 					email: data.user.email,
 					jwt: data.jwt,
-					firstName: data.firstName,
-					lastName: data.lastName,
+					firstName: data.user.first_name,
+					lastName: data.user.last_name,
 				};
 			},
 		}),
@@ -44,11 +44,15 @@ const handler = NextAuth({
 			if (user) {
 				token.jwt = user.jwt;
 				token.id = user.id;
+				token.firstName = user.firstName;
+				token.lastName = user.lastName;
 			}
 			return token;
 		},
 		async session({ session, token }) {
 			session.user.id = token.id;
+			session.user.firstName = token.firstName;
+			session.user.lastName = token.lastName;
 			session.jwt = token.jwt;
 			return session;
 		},
