@@ -33,8 +33,8 @@ const handler = NextAuth({
 					name: data.user.username,
 					email: data.user.email,
 					jwt: data.jwt,
-					firstName: data.user.first_name,
-					lastName: data.user.last_name,
+					firstName: data.user.firstName,
+					lastName: data.user.lastName,
 				};
 			},
 		}),

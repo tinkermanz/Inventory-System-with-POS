@@ -18,11 +18,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Link } from "lucide-react";
 import { FormEvent, useState } from "react";
+import { toast } from "sonner";
+import axios from "axios";
+import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 export function SignupForm({
 	className,
 	...props
 }: React.ComponentProps<"div">) {
+	const router = useRouter();
 	const [loading, setLoading] = useState(false);
 	const [formData, setFormData] = useState({
 		email: "",
@@ -37,13 +42,58 @@ export function SignupForm({
 		setFormData((prev) => ({ ...prev, [name]: value }));
 	};
 
-	const handleSubmit = (e: FormEvent) => {
+	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault();
 		setLoading(true);
 		if (formData.confirmPassword !== formData.password) return;
 		console.log(formData);
 
-		setLoading(false);
+		try {
+			// Register with  only email/password
+			const res = await axios.post(
+				`${process.env.NEXT_PUBLIC_STRAPI_URL}/api/auth/local/register`,
+				{
+					username: formData.firstName,
+					email: formData.email,
+					password: formData.password,
+				}
+			);
+
+			const jwt = res.data.jwt;
+			const userId = res.data.user.id;
+
+			// update the user with firstName and lastName
+			await axios.put(
+				`${process.env.NEXT_PUBLIC_STRAPI_URL}/api/users/${userId}`,
+				{
+					firstName: formData.firstName,
+					lastName: formData.lastName,
+				},
+				{
+					headers: {
+						Authorization: `Bearer ${jwt}`,
+					},
+				}
+			);
+
+			// Signing in the User
+
+			const signInRes = await signIn("credentials", {
+				redirect: false,
+				email: formData.email,
+				password: formData.password,
+			});
+
+			if (!signInRes?.error) {
+				router.replace("/dashboard");
+			} else {
+				toast.error("Login failed after Registration. Please Try again!");
+			}
+		} catch (error) {
+			toast.error("Registration failed. Try again.");
+		} finally {
+			setLoading(false);
+		}
 	};
 
 	return (
