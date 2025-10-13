@@ -90,7 +90,10 @@ export function SignupForm({
 				toast.error("Login failed after Registration. Please Try again!");
 			}
 		} catch (error) {
-			toast.error("Registration failed. Try again.");
+			toast.error(
+				error?.response?.data?.error?.message ||
+					"Registration failed. Try again."
+			);
 		} finally {
 			setLoading(false);
 		}
