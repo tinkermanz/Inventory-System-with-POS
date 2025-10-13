@@ -4,20 +4,20 @@ import { handleApiError } from "./handleApiError";
 import { toast } from "sonner";
 
 const axiosInstance = axios.create({
-	baseURL: process.env.NEXT_PUBLIC_STRAPI_URI,
+	baseURL: process.env.NEXT_PUBLIC_STRAPI_URL,
 });
 
 // Requst interceptor, attach Authorization token
 axiosInstance.interceptors.request.use(async (config) => {
 	const session = await getSession();
-	if (session?.user?.jwt)
-		config.headers.Authorization = `Bearer ${session.user?.jwt}`;
 
+	if (session?.jwt) {
+		config.headers.Authorization = `Bearer ${session.jwt}`;
+	}
 	return config;
 });
 
 // Response interceptor, global error handling
-
 axiosInstance.interceptors.response.use(
 	(response) => response,
 	(error) => {
@@ -26,3 +26,5 @@ axiosInstance.interceptors.response.use(
 		return Promise.reject(error);
 	}
 );
+
+export default axiosInstance;
