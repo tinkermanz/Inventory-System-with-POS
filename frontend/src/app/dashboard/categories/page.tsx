@@ -13,14 +13,34 @@ import { DataTable } from "./features/data-table";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import axiosInstance from "@/lib/axios";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import {
+	ChevronLeft,
+	ChevronRight,
+	ChevronsLeft,
+	ChevronsRight,
+	ForwardIcon,
+} from "lucide-react";
+import { IconStackBackward } from "@tabler/icons-react";
 
 const page = () => {
 	const [categories, setCategories] = useState([]);
 	const [loading, setLoading] = useState(false);
+	const [meta, setMeta] = useState(null);
+	const [page, setPage] = useState(1);
+	const [pageSize, setPageSize] = useState(10);
 
 	useEffect(() => {
 		axiosInstance
-			.get("/api/categories")
+			.get(
+				`/api/categories?pagination[page]=${page}&pagination[pageSize]=${pageSize}`
+			)
 			.then((response) => {
 				const data = response.data.data.map((item) => ({
 					id: item.id,
@@ -29,12 +49,19 @@ const page = () => {
 					documentId: item.documentId,
 				}));
 				setCategories(data);
+				setMeta(response.data.meta.pagination);
 			})
 			.catch((error) => {
 				console.error("Failed to fetch categories", error);
 			})
 			.finally(() => setLoading(false));
-	}, []);
+	}, [page, pageSize]);
+
+	const handlePageSizeChange = (value: String) => {
+		setPageSize(Number(value));
+		setPage(1);
+	};
+
 	return (
 		<div className="py-4 md:py-6 px-4 lg:px-6">
 			<Card className="@continer/card">
@@ -50,7 +77,82 @@ const page = () => {
 				</CardHeader>
 
 				<CardContent>
-					<DataTable columns={columns} data={categories} />
+					{loading ? (
+						<p className="text-muted-foreground">Loading...</p>
+					) : (
+						<DataTable columns={columns} data={categories} />
+					)}
+					<div className="flex justify-between items-center mt-4 text-sm text-muted-foreground">
+						{meta && (
+							<>
+								{categories.length === 0
+									? "No rows"
+									: `Showing ${(meta.page - 1) * meta.pageSize + 1} to ${
+											(meta.page - 1) * meta.pageSize + categories.length
+									  }
+									   of ${meta.total} rows`}
+							</>
+						)}
+						<div className="flex items-center gap-2">
+							<Select
+								value={String(pageSize)}
+								onValueChange={handlePageSizeChange}
+							>
+								<SelectTrigger>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="10">10</SelectItem>
+									<SelectItem value="25">25</SelectItem>
+									<SelectItem value="50">50</SelectItem>
+								</SelectContent>
+							</Select>
+							<span>Rows per page</span>
+						</div>
+						<span className="whitespace-nowrap">
+							Page {meta?.page} of {meta?.pageCount}
+						</span>
+						<div className="flex gap-1">
+							<Button
+								variant="outline"
+								size="icon"
+								className="h-8 w-8"
+								onClick={() => setPage(1)}
+								disabled={page === 1}
+							>
+								<ChevronsLeft />
+							</Button>
+							<Button
+								variant="outline"
+								size="icon"
+								className="h-8 w-8"
+								onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+								disabled={page === 1}
+							>
+								<ChevronLeft />
+							</Button>
+							<Button
+								variant="outline"
+								size="icon"
+								className="h-8 w-8"
+								onClick={() =>
+									setPage((prev) => Math.min(prev + 1, meta?.pageCount || 1))
+								}
+								disabled={page === meta?.pageCount}
+							>
+								<ChevronRight />
+							</Button>
+							<Button
+								variant="outline"
+								size="icon"
+								className="h-8 w-8"
+								onClick={() => setPage(meta?.pageCount)}
+								disabled={page === meta?.pageCount}
+							>
+								<ChevronsRight />
+							</Button>
+						</div>
+					</div>
 				</CardContent>
 			</Card>
 		</div>
