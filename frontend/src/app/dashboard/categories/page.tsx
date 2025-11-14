@@ -8,7 +8,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { columns } from "./features/colums";
+import { getColumns } from "./features/colums";
 import { DataTable } from "./features/data-table";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
@@ -35,12 +35,31 @@ const page = () => {
 	const [meta, setMeta] = useState(null);
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState(10);
+	const [filters, setFilters] = useState({ name: "", description: "" });
+
+	const handleFilterChange = (key, value) => {
+		setFilters((prev) => ({ ...prev, [key]: value }));
+		setPage(1);
+	};
+
+	const buildQuery = () => {
+		const query = new URLSearchParams();
+		query.set("pagination[page]", String(page));
+		query.set("pagination[pageSize]", String(pageSize));
+
+		if (filters.name) {
+			query.set("filters[name][$containsi]", filters.name);
+		}
+		if (filters.description) {
+			query.set("filters[description][$containsi]", filters.description);
+		}
+
+		return query.toString();
+	};
 
 	useEffect(() => {
 		axiosInstance
-			.get(
-				`/api/categories?pagination[page]=${page}&pagination[pageSize]=${pageSize}`
-			)
+			.get(`/api/categories?${buildQuery()}`)
 			.then((response) => {
 				const data = response.data.data.map((item) => ({
 					id: item.id,
@@ -55,12 +74,14 @@ const page = () => {
 				console.error("Failed to fetch categories", error);
 			})
 			.finally(() => setLoading(false));
-	}, [page, pageSize]);
+	}, [page, pageSize, filters]);
 
 	const handlePageSizeChange = (value: String) => {
 		setPageSize(Number(value));
 		setPage(1);
 	};
+
+	const columns = getColumns(filters, handleFilterChange);
 
 	return (
 		<div className="py-4 md:py-6 px-4 lg:px-6">

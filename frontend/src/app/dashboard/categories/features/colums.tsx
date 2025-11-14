@@ -1,5 +1,6 @@
 "use client";
 
+import ColumnFilter from "@/components/column-filter";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -20,14 +21,30 @@ export type Payment = {
 	email: string;
 };
 
-export const columns: ColumnDef<Payment>[] = [
+export const getColumns = (filters, handleFilterChange) => [
 	{
 		accessorKey: "name",
-		header: "Name",
+		header: () => (
+			<ColumnFilter
+				label="Name"
+				placeholder="Filter Names..."
+				value={filters.name || ""}
+				onChange={(val) => handleFilterChange("name", val)}
+			/>
+		),
+		cell: (info) => info.getValue(),
 	},
 	{
 		accessorKey: "description",
-		header: "Description",
+		header: () => (
+			<ColumnFilter
+				label="Description"
+				placeholder="Filter Description..."
+				value={filters.description || ""}
+				onChange={(val) => handleFilterChange("descripton", val)}
+			/>
+		),
+		cell: (info) => info.getValue(),
 	},
 	{
 		id: "actions",
