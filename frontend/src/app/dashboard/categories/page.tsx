@@ -25,9 +25,9 @@ import {
 	ChevronRight,
 	ChevronsLeft,
 	ChevronsRight,
-	ForwardIcon,
 } from "lucide-react";
-import { IconStackBackward } from "@tabler/icons-react";
+import { Sheet } from "@/components/ui/sheet";
+import New from "./features/new";
 
 const page = () => {
 	const [categories, setCategories] = useState([]);
@@ -36,6 +36,7 @@ const page = () => {
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState(10);
 	const [filters, setFilters] = useState({ name: "", description: "" });
+	const [sheetOpen, setSheetOpen] = useState(false);
 
 	const handleFilterChange = (key, value) => {
 		setFilters((prev) => ({ ...prev, [key]: value }));
@@ -57,7 +58,8 @@ const page = () => {
 		return query.toString();
 	};
 
-	useEffect(() => {
+	const fetchData = () => {
+		setLoading(true);
 		axiosInstance
 			.get(`/api/categories?${buildQuery()}`)
 			.then((response) => {
@@ -74,6 +76,10 @@ const page = () => {
 				console.error("Failed to fetch categories", error);
 			})
 			.finally(() => setLoading(false));
+	};
+
+	useEffect(() => {
+		fetchData();
 	}, [page, pageSize, filters]);
 
 	const handlePageSizeChange = (value: String) => {
@@ -93,7 +99,10 @@ const page = () => {
 					</CardDescription>
 
 					<CardAction>
-						<Button>Add a new record</Button>
+						<Button onClick={() => setSheetOpen(true)}>Add a new record</Button>
+						<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+							<New />
+						</Sheet>
 					</CardAction>
 				</CardHeader>
 
