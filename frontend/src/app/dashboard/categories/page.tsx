@@ -37,6 +37,7 @@ const page = () => {
 	const [pageSize, setPageSize] = useState(10);
 	const [filters, setFilters] = useState({ name: "", description: "" });
 	const [sheetOpen, setSheetOpen] = useState(false);
+	const [selectedItem, setSelectedItem] = useState(null);
 
 	const handleFilterChange = (key, value) => {
 		setFilters((prev) => ({ ...prev, [key]: value }));
@@ -99,9 +100,23 @@ const page = () => {
 					</CardDescription>
 
 					<CardAction>
-						<Button onClick={() => setSheetOpen(true)}>Add a new record</Button>
+						<Button
+							onClick={() => {
+								setSelectedItem(null);
+								setSheetOpen(true);
+							}}
+						>
+							Add a new record
+						</Button>
 						<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-							<New />
+							<New
+								item={selectedItem}
+								isOpen={sheetOpen}
+								onSuccess={() => {
+									setSheetOpen(false);
+									fetchData();
+								}}
+							/>
 						</Sheet>
 					</CardAction>
 				</CardHeader>

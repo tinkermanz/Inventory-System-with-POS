@@ -16,34 +16,38 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import axiosInstance from "@/lib/axios";
 
 const formSchema = z.object({
 	name: z.string().min(1),
 	description: z.string(),
 });
 
-const New = () => {
+const New = ({ item = null, onSuccess, isOpen }) => {
+	const [loading, setLoading] = useState(false);
+
 	const form = useForm<z.infer<typeof formSchema>>({
 		resolver: zodResolver(formSchema),
+		defaultValues: {
+			name: "",
+			description: "",
+		},
 	});
 
-	function onSubmit(values: z.infer<typeof formSchema>) {
-		try {
-			console.log(values);
-			toast(
-				<pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4">
-					<code className="text-white">{JSON.stringify(values, null, 2)}</code>
-				</pre>
-			);
-		} catch (error) {
-			console.error("Form submission error", error);
-			toast.error("Failed to submit the form. Please try again.");
-		}
+	async function onSubmit(values: z.infer<typeof formSchema>) {
+		setLoading(true);
+		await axiosInstance.post("/api/categories", {
+			data: values,
+		});
+
+		if (onSuccess) onSuccess();
+		setLoading(false);
+		toast.success("Category created successfully");
 	}
 	return (
 		<SheetContent>
 			<SheetHeader>
-				<SheetTitle>Add a new category</SheetTitle>
+				<SheetTitle>{item?.id ? "Edit" : "Add"} category</SheetTitle>
 			</SheetHeader>
 			<Form {...form}>
 				<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 px-6">
@@ -78,7 +82,9 @@ const New = () => {
 							</FormItem>
 						)}
 					/>
-					<Button type="submit">Save Changes</Button>
+					<Button type="submit" disabled={loading}>
+						{loading ? "Saving..." : "Save Changes"}
+					</Button>
 				</form>
 			</Form>
 		</SheetContent>
