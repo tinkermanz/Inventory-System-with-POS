@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import New from "./features/new";
+import { toast } from "sonner";
 
 const page = () => {
 	const [categories, setCategories] = useState([]);
@@ -88,10 +89,23 @@ const page = () => {
 		setPage(1);
 	};
 
-	const columns = getColumns(filters, handleFilterChange, (item) => {
+	const onEdit = (item) => {
 		setSelectedItem(item);
 		setSheetOpen(true);
-	});
+	};
+
+	const onDelete = async (item) => {
+		try {
+			await axiosInstance.delete(`/api/categories/${item.documentId}`);
+			await fetchData();
+			toast.success("Category sucessfully deleted");
+		} catch (err) {
+			console.log("Deleted Failed !!");
+			toast.error("Failed to delete category");
+		}
+	};
+
+	const columns = getColumns(filters, handleFilterChange, onEdit, onDelete);
 
 	return (
 		<div className="py-4 md:py-6 px-4 lg:px-6">
