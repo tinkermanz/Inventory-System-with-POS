@@ -23,34 +23,24 @@ import {
 } from "@/components/ui/alert-dialog";
 import Image from "next/image";
 
-// This type is used to define the shape of our data.
-// You can use a Zod schema here if you want.
-export type Payment = {
-	id: string;
-	amount: number;
-	status: "pending" | "processing" | "success" | "failed";
-	email: string;
-};
-
 export const getColumns = (filters, handleFilterChange, onEdit, onDelete) => [
 	{
 		accessorKey: "images",
 		header: "Image",
 		cell: ({ row }) => {
-			<div className="h-12 w-12 rounded-full overflow-hidden">
-				{row.original.images && (
-					<Image
-						src={
-							process.env.NEXT_PUBLIC_STRAPI_URL +
-							row.original.images.formats?.thumbnail.url
-						}
-						alt={row.original.name}
-						width={50}
-						height={50}
-						className="object-cover"
-					/>
-				)}
-			</div>;
+			return (
+				<div className="h-12 w-12 rounded-full overflow-hidden">
+					{row.original.images && (
+						<Image
+							src={process.env.NEXT_PUBLIC_STRAPI_URL + row.original.images.url}
+							alt={row.original.name}
+							width={50}
+							height={50}
+							className="object-cover"
+						/>
+					)}
+				</div>
+			);
 		},
 	},
 	{
