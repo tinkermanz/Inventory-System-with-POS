@@ -38,17 +38,18 @@ export const getColumns = (filters, handleFilterChange, onEdit, onDelete) => [
 		header: "Image",
 		cell: ({ row }) => {
 			<div className="h-12 w-12 rounded-full overflow-hidden">
-				<Image
-					src={
-						process.env.NEXT_PUBLIC_STRAPI_URL +
-						row.original.images.formats?.thumbnail.url
-					}
-					alt={row.original.name}
-					width={50}
-					height={50}
-					className="object-cover"
-				/>
-				{row}
+				{row.original.images && (
+					<Image
+						src={
+							process.env.NEXT_PUBLIC_STRAPI_URL +
+							row.original.images.formats?.thumbnail.url
+						}
+						alt={row.original.name}
+						width={50}
+						height={50}
+						className="object-cover"
+					/>
+				)}
 			</div>;
 		},
 	},
@@ -126,7 +127,7 @@ export const getColumns = (filters, handleFilterChange, onEdit, onDelete) => [
 							<AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
 							<AlertDialogDescription>
 								This action cannot be undone. This will permanently delete your
-								category from our server
+								product from our server
 							</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>

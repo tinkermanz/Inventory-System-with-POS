@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
 	Form,
 	FormControl,
+	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
@@ -18,8 +19,11 @@ import { Textarea } from "@/components/ui/textarea";
 import axiosInstance from "@/lib/axios";
 
 const formSchema = z.object({
-	name: z.string().min(1),
-	description: z.string(),
+	name: z.string().min(1, "Name is Required"),
+	description: z.string().optional(),
+	price: z.coerce.number().gt(0, "Price is Required"),
+	stock: z.coerce.number().gt(0, "Stock is required"),
+	barcode: z.string().min(1),
 });
 
 const New = ({ item = null, onSuccess, isOpen }) => {
@@ -30,6 +34,9 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 		defaultValues: {
 			name: "",
 			description: "",
+			price: 0,
+			stock: 0,
+			barcode: "",
 		},
 	});
 
@@ -39,11 +46,17 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 			form.reset({
 				name: item.name || "",
 				description: item.description || "",
+				price: item.price || 0,
+				stock: item.stock || 0,
+				barcode: item.barcode || "",
 			});
 		} else {
 			form.reset({
 				name: "",
 				description: "",
+				price: 0,
+				stock: 0,
+				barcode: "",
 			});
 		}
 	}, [item, isOpen]);
@@ -51,23 +64,24 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 	async function onSubmit(values: z.infer<typeof formSchema>) {
 		setLoading(true);
 		if (item?.id) {
-			await axiosInstance.put(`/api/categories/${item?.documentId}`, {
+			await axiosInstance.put(`/api/products/${item?.documentId}`, {
 				data: values,
 			});
+			toast.success("Product updated successfully");
 		} else {
-			await axiosInstance.post("/api/categories", {
+			await axiosInstance.post("/api/products", {
 				data: values,
 			});
+			toast.success("Product created successfully");
 		}
 
 		if (onSuccess) onSuccess();
 		setLoading(false);
-		toast.success("Category created successfully");
 	}
 	return (
 		<SheetContent>
 			<SheetHeader>
-				<SheetTitle>{item?.id ? "Edit" : "Add"} category</SheetTitle>
+				<SheetTitle>{item?.id ? "Edit" : "Add"} Product</SheetTitle>
 			</SheetHeader>
 			<Form {...form}>
 				<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 px-6">
@@ -78,8 +92,56 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 							<FormItem>
 								<FormLabel>Name</FormLabel>
 								<FormControl>
-									<Input placeholder="name" type="" {...field} />
+									<Input placeholder="Product name" type="text" {...field} />
 								</FormControl>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+
+					<FormField
+						control={form.control}
+						name="price"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Price</FormLabel>
+								<FormControl>
+									<Input
+										placeholder="Product price"
+										step="0.01"
+										type="number"
+										{...field}
+									/>
+								</FormControl>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+
+					<FormField
+						control={form.control}
+						name="stock"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Stock</FormLabel>
+								<FormControl>
+									<Input placeholder="stock" type="number" {...field} />
+								</FormControl>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+
+					<FormField
+						control={form.control}
+						name="barcode"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Barcode</FormLabel>
+								<FormControl>
+									<Input placeholder="barcode" type="text" {...field} />
+								</FormControl>
+
 								<FormMessage />
 							</FormItem>
 						)}
@@ -98,6 +160,7 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 										{...field}
 									/>
 								</FormControl>
+
 								<FormMessage />
 							</FormItem>
 						)}
