@@ -18,16 +18,30 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import axiosInstance from "@/lib/axios";
 
+import {
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectLabel,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import { Loader2 } from "lucide-react";
+
 const formSchema = z.object({
 	name: z.string().min(1, "Name is Required"),
 	description: z.string().optional(),
 	price: z.coerce.number().gt(0, "Price is Required"),
 	stock: z.coerce.number().gt(0, "Stock is required"),
 	barcode: z.string().min(1),
+	category: z.string().min(1, "Category is Required"),
 });
 
 const New = ({ item = null, onSuccess, isOpen }) => {
 	const [loading, setLoading] = useState(false);
+	const [categories, setCategories] = useState([]);
+	const [categoriesLoading, setCategoriesLoading] = useState(false);
 
 	const form = useForm<z.infer<typeof formSchema>>({
 		resolver: zodResolver(formSchema),
@@ -37,6 +51,7 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 			price: 0,
 			stock: 0,
 			barcode: "",
+			category: "",
 		},
 	});
 
@@ -49,6 +64,7 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 				price: item.price || 0,
 				stock: item.stock || 0,
 				barcode: item.barcode || "",
+				category: item.category?.documentId || "",
 			});
 		} else {
 			form.reset({
@@ -57,20 +73,43 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 				price: 0,
 				stock: 0,
 				barcode: "",
+				category: "",
 			});
 		}
 	}, [item, isOpen]);
+
+	useEffect(() => {
+		const fetchCategories = async () => {
+			setCategoriesLoading(true);
+			try {
+				const res = await axiosInstance.get("/api/categories");
+				setCategories(res.data.data);
+			} catch (err) {
+				toast.error("Failed to load categories");
+			} finally {
+				setCategoriesLoading(false);
+			}
+		};
+
+		if (isOpen) fetchCategories();
+	}, [isOpen]);
 
 	async function onSubmit(values: z.infer<typeof formSchema>) {
 		setLoading(true);
 		if (item?.id) {
 			await axiosInstance.put(`/api/products/${item?.documentId}`, {
-				data: values,
+				data: {
+					...values,
+					category: values.category,
+				},
 			});
 			toast.success("Product updated successfully");
 		} else {
 			await axiosInstance.post("/api/products", {
-				data: values,
+				data: {
+					...values,
+					category: values.category,
+				},
 			});
 			toast.success("Product created successfully");
 		}
@@ -95,6 +134,41 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 									<Input placeholder="Product name" type="text" {...field} />
 								</FormControl>
 								<FormMessage />
+							</FormItem>
+						)}
+					/>
+
+					<FormField
+						control={form.control}
+						name="category"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Category</FormLabel>
+								<FormControl>
+									{categoriesLoading ? (
+										<div className="flex items-center space-x-2 text-muted-foreground">
+											<Loader2 className="animate-spin w-4 h-4 " />
+											<span>Loading Categories...</span>
+										</div>
+									) : (
+										<Select
+											onValueChange={field.onChange}
+											defaultValue={field.value}
+										>
+											<SelectTrigger className="w-full">
+												<SelectValue placeholder="Select category" />
+											</SelectTrigger>
+
+											<SelectContent>
+												{categories.map((cat) => (
+													<SelectItem key={cat.id} value={cat.documentId}>
+														{cat.name}
+													</SelectItem>
+												))}
+											</SelectContent>
+										</Select>
+									)}
+								</FormControl>
 							</FormItem>
 						)}
 					/>
