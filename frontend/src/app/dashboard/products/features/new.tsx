@@ -59,6 +59,7 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 
 	useEffect(() => {
 		if (!isOpen) return;
+		console.log(item);
 		if (item) {
 			form.reset({
 				name: item.name || "",
@@ -68,9 +69,10 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 				barcode: item.barcode || "",
 				category: item.category?.documentId || "",
 			});
-			if (item.image) {
-				setImagePreview(item.image.url);
-				setImageId(item.image.id);
+			if (item.images) {
+				setImagePreview(item.images.url);
+				setImageId(item.images.id);
+				console.log("UseEffect, Image Id", imageId);
 			} else {
 				setImagePreview(null);
 				setImageId(null);
@@ -112,16 +114,18 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 				data: {
 					...values,
 					category: values.category,
-					image: imageId,
+					images: imageId,
 				},
 			});
 			toast.success("Product updated successfully");
 		} else {
+			console.log({ ...values, category: values.category, images: imageId });
+
 			await axiosInstance.post("/api/products", {
 				data: {
 					...values,
 					category: values.category,
-					image: imageId,
+					images: imageId,
 				},
 			});
 			toast.success("Product created successfully");
@@ -147,15 +151,18 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 				},
 				onUploadProgress: (progressEvent) => {
 					const percent = Math.round(
-						(progressEvent.loaded * 1000) / progressEvent.total
+						(progressEvent.loaded * 100) / progressEvent.total
 					);
 					setUploadProgress(percent);
 				},
 			});
-
+			console.log(res);
 			const uploadedImage = res.data[0];
 			setImagePreview(uploadedImage.url);
-			setImageId(uploadedImage.Id);
+			setImageId(uploadedImage.id);
+			console.log(uploadedImage);
+			console.log(imageId);
+
 			toast.success("Image uploaded successfully");
 		} catch (err) {
 			toast.error("Image upload failed");
