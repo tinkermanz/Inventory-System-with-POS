@@ -69,7 +69,6 @@ const page = () => {
 			.then((response) => {
 				setProducts(response.data.data);
 				setMeta(response.data.meta.pagination);
-				console.log(response.data.data);
 			})
 			.catch((error) => {
 				console.error("Failed to fetch products", error);

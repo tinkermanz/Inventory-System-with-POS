@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
@@ -21,13 +20,12 @@ import axiosInstance from "@/lib/axios";
 import {
 	Select,
 	SelectContent,
-	SelectGroup,
 	SelectItem,
-	SelectLabel,
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { Loader2 } from "lucide-react";
+import { Loader2, UploadCloud, X } from "lucide-react";
+import Image from "next/image";
 
 const formSchema = z.object({
 	name: z.string().min(1, "Name is Required"),
@@ -42,6 +40,10 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 	const [loading, setLoading] = useState(false);
 	const [categories, setCategories] = useState([]);
 	const [categoriesLoading, setCategoriesLoading] = useState(false);
+	const [uploading, setUploading] = useState(false);
+	const [uploadProgress, setUploadProgress] = useState(0);
+	const [imagePreview, setImagePreview] = useState(null);
+	const [imageId, setImageId] = useState(null);
 
 	const form = useForm<z.infer<typeof formSchema>>({
 		resolver: zodResolver(formSchema),
@@ -66,6 +68,13 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 				barcode: item.barcode || "",
 				category: item.category?.documentId || "",
 			});
+			if (item.image) {
+				setImagePreview(item.image.url);
+				setImageId(item.image.id);
+			} else {
+				setImagePreview(null);
+				setImageId(null);
+			}
 		} else {
 			form.reset({
 				name: "",
@@ -75,6 +84,8 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 				barcode: "",
 				category: "",
 			});
+			setImagePreview(null);
+			setImageId(null);
 		}
 	}, [item, isOpen]);
 
@@ -101,6 +112,7 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 				data: {
 					...values,
 					category: values.category,
+					image: imageId,
 				},
 			});
 			toast.success("Product updated successfully");
@@ -109,6 +121,7 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 				data: {
 					...values,
 					category: values.category,
+					image: imageId,
 				},
 			});
 			toast.success("Product created successfully");
@@ -117,13 +130,51 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 		if (onSuccess) onSuccess();
 		setLoading(false);
 	}
+
+	const handleImageUpload = async (e) => {
+		const file = e.target.files[0];
+		if (!file) return;
+
+		const formData = new FormData();
+		formData.append("files", file);
+		setUploading(true);
+		setUploadProgress(0);
+
+		try {
+			const res = await axiosInstance.post("/api/upload", formData, {
+				headers: {
+					"Content-Type": "multipart/form-data",
+				},
+				onUploadProgress: (progressEvent) => {
+					const percent = Math.round(
+						(progressEvent.loaded * 1000) / progressEvent.total
+					);
+					setUploadProgress(percent);
+				},
+			});
+
+			const uploadedImage = res.data[0];
+			setImagePreview(uploadedImage.url);
+			setImageId(uploadedImage.Id);
+			toast.success("Image uploaded successfully");
+		} catch (err) {
+			toast.error("Image upload failed");
+			console.error(err);
+		} finally {
+			setUploading(false);
+		}
+	};
+
 	return (
 		<SheetContent>
 			<SheetHeader>
 				<SheetTitle>{item?.id ? "Edit" : "Add"} Product</SheetTitle>
 			</SheetHeader>
 			<Form {...form}>
-				<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 px-6">
+				<form
+					onSubmit={form.handleSubmit(onSubmit)}
+					className="space-y-8 px-6 overflow-y-scroll  pb-10"
+				>
 					<FormField
 						control={form.control}
 						name="name"
@@ -239,6 +290,52 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 							</FormItem>
 						)}
 					/>
+
+					<div className="space-y-2">
+						<FormLabel>Image</FormLabel>
+
+						{imagePreview && (
+							<div className="relative w-full max-w-xs">
+								<Image
+									src={process.env.NEXT_PUBLIC_STRAPI_URL + imagePreview}
+									alt="Product Review"
+									width={500}
+									height={500}
+									className="object-cover"
+								/>
+
+								<button
+									type="button"
+									onClick={() => {
+										setImagePreview(null);
+										setImageId(null);
+									}}
+									className="absolute top-1 right-1 bg-white/80 hover:bg-white p-1 rounded-full"
+								>
+									<X className="h-4 w-4 text-red-500" />
+								</button>
+							</div>
+						)}
+
+						<div>
+							<label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-primary hover:underline">
+								<UploadCloud className="w-4 h-4" /> Upload Image
+								<input
+									type="file"
+									accept="image/*"
+									className="hidden"
+									onChange={handleImageUpload}
+								/>
+							</label>
+
+							{uploading && (
+								<div className="flex items-center gap-2 text-sm">
+									<Loader2 className="w-4 h-4 animate-spin" />
+									Uploading... {uploadProgress}%
+								</div>
+							)}
+						</div>
+					</div>
 					<Button type="submit" disabled={loading}>
 						{loading ? "Saving..." : "Save Changes"}
 					</Button>
