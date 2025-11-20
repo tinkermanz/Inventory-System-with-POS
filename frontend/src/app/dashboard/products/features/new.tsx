@@ -59,7 +59,6 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 
 	useEffect(() => {
 		if (!isOpen) return;
-		console.log(item);
 		if (item) {
 			form.reset({
 				name: item.name || "",
@@ -72,7 +71,6 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 			if (item.images) {
 				setImagePreview(item.images.url);
 				setImageId(item.images.id);
-				console.log("UseEffect, Image Id", imageId);
 			} else {
 				setImagePreview(null);
 				setImageId(null);
@@ -119,8 +117,6 @@ const New = ({ item = null, onSuccess, isOpen }) => {
 			});
 			toast.success("Product updated successfully");
 		} else {
-			console.log({ ...values, category: values.category, images: imageId });
-
 			await axiosInstance.post("/api/products", {
 				data: {
 					...values,

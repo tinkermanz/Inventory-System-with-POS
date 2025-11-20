@@ -21,6 +21,22 @@
       "type": "component",
       "component": "shared.sale-item",
       "repeatable": true
+    },
+    "customer_name": {
+      "type": "string",
+      "required": true
+    },
+    "customer_email": {
+      "type": "email",
+      "unique": true
+    },
+    "customer_phone": {
+      "type": "integer"
+    },
+    "invoice_number": {
+      "type": "string",
+      "required": true,
+      "unique": true
     }
   }
 }
