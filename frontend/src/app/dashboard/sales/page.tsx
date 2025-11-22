@@ -29,6 +29,7 @@ import {
 import { Sheet } from "@/components/ui/sheet";
 import New from "./features/new";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 const page = () => {
 	const [sales, setSales] = useState([]);
@@ -39,6 +40,7 @@ const page = () => {
 	const [filters, setFilters] = useState({ name: "", description: "" });
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [selectedItem, setSelectedItem] = useState(null);
+	const router = useRouter();
 
 	const handleFilterChange = (key, value) => {
 		setFilters((prev) => ({ ...prev, [key]: value }));
@@ -128,22 +130,11 @@ const page = () => {
 					<CardAction>
 						<Button
 							onClick={() => {
-								setSelectedItem(null);
-								setSheetOpen(true);
+								router.push("/dashboard/sales/new");
 							}}
 						>
-							Add a new record
+							Add a new invoice
 						</Button>
-						{/* <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-							<New
-								item={selectedItem}
-								isOpen={sheetOpen}
-								onSuccess={() => {
-									setSheetOpen(false);
-									fetchData();
-								}}
-							/>
-						</Sheet> */}
 					</CardAction>
 				</CardHeader>
 
