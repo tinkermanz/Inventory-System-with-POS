@@ -37,6 +37,18 @@
       "type": "string",
       "required": true,
       "unique": true
+    },
+    "notes": {
+      "type": "text"
+    },
+    "subtotal": {
+      "type": "decimal"
+    },
+    "tax_amount": {
+      "type": "decimal"
+    },
+    "discount_amount": {
+      "type": "decimal"
     }
   }
 }
