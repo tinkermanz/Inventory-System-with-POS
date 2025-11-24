@@ -12,11 +12,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import axiosInstance from "@/lib/axios";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ScrollArea } from "@radix-ui/react-scroll-area";
 import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
 const schema = z.object({
@@ -42,6 +46,10 @@ const TAX_RATE = 0.08;
 
 const NewInvoicePage = () => {
 	const router = useRouter();
+	const [loading, setLoading] = useState(false);
+	const [searchResults, setSearchResults] = useState([]);
+	const [searchTerm, setSearchTerm] = useState("");
+	const searchTimeout = useRef(null);
 
 	const form = useForm({
 		resolver: zodResolver(schema),
@@ -72,9 +80,46 @@ const NewInvoicePage = () => {
 		return `${year}-${month}-${day}T${hours}:${minutes}`;
 	};
 
+	useEffect(() => {
+		if (searchTimeout.current) {
+			clearTimeout(searchTimeout.current);
+		}
+
+		if (!searchTerm.trim()) {
+			setSearchResults([]);
+			return;
+		}
+
+		searchTimeout.current = setTimeout(async () => {
+			try {
+				setLoading(true);
+				const res = await axiosInstance.get(
+					`${process.env.NEXT_PUBLIC_STRAPI_URL}/api/products?filters[name][$containsi]=${searchTerm}&pagination[pageSize]=25`
+				);
+				const products = res.data.data.map((item) => ({
+					id: item.id,
+					name: item.name,
+					price: item.price,
+					stock: item.stock,
+				}));
+
+				// console.log(products);
+
+				setSearchResults(products);
+			} catch (err) {
+				toast.error("Search Failed, try again");
+				console.error("Search failed", err);
+			} finally {
+				setLoading(false);
+			}
+		}, 400);
+	}, [searchTerm]);
+
 	const onSubmit = async (data) => {
 		console.log(data);
 	};
+
+	const handleSelectProduct = async () => {};
 
 	return (
 		<Form {...form}>
@@ -178,7 +223,27 @@ const NewInvoicePage = () => {
 						<Label className="mb-4 text-lg text-primary">Product details</Label>
 						<div>
 							<Label className="mb-2">Search Products</Label>
-							<Input placeholder="Search by product name..." />
+							<Input
+								placeholder="Search by product name..."
+								value={searchTerm}
+								onChange={(e) => setSearchTerm(e.target.value)}
+							/>
+							{loading && <p className="text-sm my-2">Searching...</p>}
+
+							{searchResults.length > 0 && (
+								<ScrollArea className="border rounded p-2 max-h-60 mt-2">
+									{searchResults.map((product) => (
+										<div
+											key={product.id}
+											className="cursor-pointer p-2 hover:bg-muted rounded"
+											onClick={() => handleSelectProduct(product)}
+										>
+											{product.name} - ${product.price} - {product.stock} in
+											stock
+										</div>
+									))}
+								</ScrollArea>
+							)}
 						</div>
 
 						<Separator />
