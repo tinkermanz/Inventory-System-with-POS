@@ -119,7 +119,29 @@ const NewInvoicePage = () => {
 		console.log(data);
 	};
 
-	const handleSelectProduct = async () => {};
+	const handleSelectProduct = async (product) => {
+		const productExists = form
+			.getValues("products")
+			.find((p) => p.productId === product.id.toString());
+
+		if (productExists) {
+			toast.error("Product already added");
+		} else {
+			append({
+				productId: product.id.toString(),
+				name: product.name,
+				quantity: 1,
+				price: Number(product.price),
+				stock: product.stock,
+			});
+			setSearchTerm("");
+			setSearchResults([]);
+		}
+	};
+
+	const calculateAmount = (quantity, price) => {
+		return quantity * price;
+	};
 
 	return (
 		<Form {...form}>
@@ -245,6 +267,60 @@ const NewInvoicePage = () => {
 								</ScrollArea>
 							)}
 						</div>
+						{fields?.map((item, index) => (
+							<div
+								key={index}
+								className="border p-3 rounded mb-2 grid grid-cols-1 md:grid-cols-5  gap-4 items-center"
+							>
+								<div>
+									<Label className="mb-2">Product</Label>
+									<Input value={item.name} readOnly />
+								</div>
+								<div>
+									<Label className="mb-2">Quantity</Label>
+									<Input
+										type="number"
+										{...form.register(`products.${index}.quantity`, {
+											valueAsNumber: true,
+											min: 1,
+										})}
+										defaultValue={item.quantity || 0}
+									></Input>
+								</div>
+								<div>
+									<Label className="mb-2">Price</Label>
+									<Input
+										type="number"
+										{...form.register(`products.${index}.price`, {
+											valueAsNumber: true,
+											min: 1,
+										})}
+										defaultValue={item.price}
+									></Input>
+								</div>
+								<div>
+									<Label className="mb-2">Amount</Label>
+									<Input
+										className="text-primary"
+										type="number"
+										value={calculateAmount(
+											form.getValues(`products.${index}.quantity`) || 0,
+											form.getValues(`products.${index}.price`) || 0
+										)}
+										readOnly
+									></Input>
+								</div>
+								<div className="pt-6">
+									<Button
+										type="button"
+										variant="destructive"
+										onClick={() => remove(index)}
+									>
+										Remove
+									</Button>
+								</div>
+							</div>
+						))}
 
 						<Separator />
 
