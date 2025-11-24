@@ -19,7 +19,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -50,6 +50,10 @@ const NewInvoicePage = () => {
 	const [searchResults, setSearchResults] = useState([]);
 	const [searchTerm, setSearchTerm] = useState("");
 	const searchTimeout = useRef(null);
+	const [subtotal, setSubtotal] = useState(0);
+	const [discountAmount, setDiscountAmount] = useState(0);
+	const [taxAmount, setTaxAmount] = useState(0);
+	const [total, setTotal] = useState(0);
 
 	const form = useForm({
 		resolver: zodResolver(schema),
@@ -62,6 +66,11 @@ const NewInvoicePage = () => {
 			date: new Date(),
 			notes: "",
 		},
+	});
+
+	const watchedProducts = useWatch({
+		control: form.control,
+		name: "products",
 	});
 
 	const { fields, append, remove } = useFieldArray({
@@ -115,10 +124,6 @@ const NewInvoicePage = () => {
 		}, 400);
 	}, [searchTerm]);
 
-	const onSubmit = async (data) => {
-		console.log(data);
-	};
-
 	const handleSelectProduct = async (product) => {
 		const productExists = form
 			.getValues("products")
@@ -141,6 +146,27 @@ const NewInvoicePage = () => {
 
 	const calculateAmount = (quantity, price) => {
 		return quantity * price;
+	};
+
+	useEffect(() => {
+		let newSubtotal = 0;
+		fields.forEach((item) => {
+			newSubtotal += calculateAmount(
+				form.getValues(`products.${fields.indexOf(item)}.quantity`),
+				form.getValues(`products.${fields.indexOf(item)}.price`)
+			);
+		});
+		const discountAmount = newSubtotal * DISCOUNT_RATE;
+		const taxAmount = (newSubtotal - discountAmount) * TAX_RATE;
+		const total = newSubtotal - discountAmount + taxAmount;
+		setSubtotal(newSubtotal);
+		setDiscountAmount(discountAmount | 0);
+		setTaxAmount(taxAmount | 0);
+		setTotal(total | 0);
+	}, [fields, watchedProducts]);
+
+	const onSubmit = async (data) => {
+		console.log(data);
 	};
 
 	return (
@@ -348,19 +374,19 @@ const NewInvoicePage = () => {
 							<div className="col-span-2 flex flex-col justify-end space-y-2">
 								<div className="flex justify-between">
 									<span>Subtotal:</span>
-									<span>${0}</span>
+									<span>${subtotal.toFixed(2)}</span>
 								</div>
 								<div className="flex justify-between">
-									<span>Discount (0%)</span>
-									<span>${0}</span>
+									<span>Discount ({DISCOUNT_RATE * 100}%)</span>
+									<span>-${discountAmount.toFixed(2)}</span>
 								</div>
 								<div className="flex justify-between">
-									<span>Tax (0%)</span>
-									<span>${0}</span>
+									<span>Tax ({TAX_RATE * 100}%)</span>
+									<span>${taxAmount.toFixed(2)}</span>
 								</div>
 								<div className="flex justify-between">
 									<span>Total: </span>
-									<span>${0}</span>
+									<span>${total.toFixed(2)}</span>
 								</div>
 								<div className="flex gap-2 w-fuu items-center">
 									<Button type="submit">Submit Invoice</Button>
