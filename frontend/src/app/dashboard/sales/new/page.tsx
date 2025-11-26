@@ -167,6 +167,11 @@ const NewInvoicePage = () => {
 	}, [fields, watchedProducts]);
 
 	const onSubmit = async (data) => {
+		if (data.products.length === 0) {
+			toast.error("At least one product is required");
+			return;
+		}
+
 		try {
 			const salePayload = {
 				customer_name: data.customer_name,
@@ -429,7 +434,7 @@ const NewInvoicePage = () => {
 								</div>
 								<div className="flex gap-2 w-fuu items-center">
 									<Button disabled={saving} type="submit">
-										{saving ? "Saving...." : "Submit Invoice"}
+										{saving ? "Saving...." : "Submit invoice"}
 									</Button>
 									<Button
 										type="button"

@@ -124,3 +124,14 @@
 		cursor: pointer;
 	}
 }
+
+@media print {
+	body {
+		background: white;
+	}
+
+	button,
+	.no-print {
+		display: none !important;
+	}
+}

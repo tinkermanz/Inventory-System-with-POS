@@ -22,6 +22,7 @@ import {
 	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
+import Link from "next/link";
 // This type is used to define the shape of our data.
 // You can use a Zod schema here if you want.
 export type Payment = {
@@ -122,9 +123,11 @@ export const getColumns = (filters, handleFilterChange, onEdit, onDelete) => [
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end" className="w-32">
-							<DropdownMenuItem onClick={() => {}}>
-								Download invoice
-							</DropdownMenuItem>
+							<Link
+								href={`/dashboard/sales/invoice/${row.original.documentId}`}
+							>
+								<DropdownMenuItem>View invoice</DropdownMenuItem>
+							</Link>
 							<DropdownMenuSeparator />
 
 							<AlertDialogTrigger asChild>
