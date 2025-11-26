@@ -9,7 +9,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { getColumns } from "./features/colums";
-import { DataTable } from "./features/data-table";
+import { DataTable } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import axiosInstance from "@/lib/axios";
@@ -26,8 +26,6 @@ import {
 	ChevronsLeft,
 	ChevronsRight,
 } from "lucide-react";
-import { Sheet } from "@/components/ui/sheet";
-import New from "./features/new";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 

@@ -45,7 +45,7 @@ const InvoicePrint = () => {
 				<Button
 					className="mb-4"
 					variant="outline"
-					onClick={() => router.push(`/dashboard/sales`)}
+					onClick={() => router.back()}
 				>
 					<ArrowLeftIcon />
 					Back to Invoices
