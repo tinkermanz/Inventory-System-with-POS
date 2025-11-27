@@ -36,8 +36,6 @@ const page = () => {
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState(10);
 	const [filters, setFilters] = useState({ name: "", description: "" });
-	const [sheetOpen, setSheetOpen] = useState(false);
-	const [selectedItem, setSelectedItem] = useState(null);
 	const router = useRouter();
 
 	const handleFilterChange = (key, value) => {
