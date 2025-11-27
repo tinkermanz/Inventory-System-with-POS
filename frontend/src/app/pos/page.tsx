@@ -1,24 +1,20 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import axiosInstance from "@/lib/axios";
 import { Separator } from "@radix-ui/react-dropdown-menu";
 import { IconLoader2 } from "@tabler/icons-react";
-import { Car, X } from "lucide-react";
-import { useSession } from "next-auth/react";
+import { X } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { number } from "zod";
 
-const categories = Array.from({ length: 20 }, (_, i) => `Category ${i + 1}`);
-const products = Array.from({ length: 30 }, (_, i) => ({
-	id: i + 1,
-	name: `Product ${i + 1}`,
-	price: parseFloat((Math.random() * 20 + 1).toFixed(2)),
-	category: categories[i % categories.length],
-	image: "/placeholder.png",
-}));
+// const categories = Array.from({ length: 20 }, (_, i) => `Category ${i + 1}`);
 
 const POS = () => {
 	const { status } = useSession();
@@ -29,6 +25,20 @@ const POS = () => {
 	const [discount, setDiscount] = useState(5);
 	const [taxRate, setTaxRate] = useState(0.1);
 	const [saving, setSaving] = useState(false);
+	const [categories, setCategories] = useState([]);
+
+	const fetchCategories = async () => {
+		try {
+			const res = await axiosInstance.get("/api/categories");
+			setCategories(res.data.data);
+		} catch (err) {
+			toast.error("Failed to fetch categories");
+			console.error("Failed to fetch categories", err);
+		}
+	};
+	useEffect(() => {
+		if (status === "authenticated") fetchCategories();
+	}, [status]);
 
 	if (status === "loading") {
 		return (
@@ -36,6 +46,14 @@ const POS = () => {
 		);
 	}
 	if (status === "unauthenticated") redirect("/login");
+
+	const products = Array.from({ length: 30 }, (_, i) => ({
+		id: i + 1,
+		name: `Product ${i + 1}`,
+		price: parseFloat((Math.random() * 20 + 1).toFixed(2)),
+		category: categories[i % categories.length],
+		image: "/placeholder.png",
+	}));
 
 	const fillteredProducts = products.filter(
 		(p) =>
@@ -109,14 +127,14 @@ const POS = () => {
 					/>
 
 					<div className="flex gap-2 overflow-x-auto sticky top-[6.5rem] bg-background py-2 z-10">
-						{["All", ...categories].map((cat) => (
+						{[{ id: null, name: "All" }, ...categories].map((cat) => (
 							<Button
-								key={cat}
-								variant={cat === selectedCategory ? "default" : "outline"}
-								onClick={() => setSelectedCatetory(cat)}
+								key={cat?.id ?? "all"}
+								variant={cat?.id === selectedCategory ? "default" : "outline"}
+								onClick={() => setSelectedCatetory(cat?.id)}
 								className="whitespace-nowrap"
 							>
-								{cat}
+								{cat?.name}
 							</Button>
 						))}
 					</div>
@@ -172,7 +190,7 @@ const POS = () => {
 				)}
 
 				{cart.map((item) => (
-					<div key={item.id} className="py-2 border-b">
+					<div key={item?.id} className="py-2 border-b">
 						<div className="flex justify-between items-center">
 							<div>
 								<div className="font-medium">{item.name}</div>
