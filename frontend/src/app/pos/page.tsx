@@ -8,7 +8,7 @@ import { Car, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const categories = Array.from({ length: 20 }, (_, i) => `Category ${i + 1}`);
 const products = Array.from({ length: 30 }, (_, i) => ({
@@ -42,7 +42,31 @@ const POS = () => {
 				p.name.toLowerCase().includes(search.toLowerCase()))
 	);
 
-	const addToCart = (product) => {};
+	const addToCart = (product) => {
+		setCart((prev) => {
+			const existing = prev.find((item) => item.id === product.id);
+			if (existing) {
+				return prev.map((item) =>
+					item.id === product.id
+						? { ...item, quantity: item.quantity + 1 }
+						: item
+				);
+			} else {
+				return [...prev, { ...product, quantity: 1 }];
+			}
+		});
+	};
+
+	const updateQuantity = (id, qty) => {
+		if (qty < 1) return removeFromCart(id);
+		setCart((prev) =>
+			prev.map((item) => (item.id === id ? { ...item, quantity: qty } : item))
+		);
+	};
+
+	const removeFromCart = (id) => {
+		setCart((prev) => prev.filter((item) => item.id !== id));
+	};
 
 	return (
 		<div className="flex flex-col md:flex-row h-screen relative bg-background text-foreground">
@@ -131,6 +155,54 @@ const POS = () => {
 						<X className="w-4 h-4" />
 					</Button>
 				</div>
+				{cart.length === 0 && (
+					<p className="text-muted-foreground">Cart is empty</p>
+				)}
+
+				{cart.map((item) => (
+					<div key={item.id} className="py-2 border-b">
+						<div className="flex justify-between items-center">
+							<div>
+								<div className="font-medium">{item.name}</div>
+								<div className="text-sm text-muted-foreground">
+									${item.price.toFixed(2)} x {item.quantity}
+								</div>
+							</div>
+							<div className="text-right">
+								<div className="text-sm font-semibold">
+									${(item.price * item.quantity).toFixed(2)}
+								</div>
+								<div className="flex items-center gap-1 mt-1">
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => updateQuantity(item.id, item.quantity - 1)}
+									>
+										-
+									</Button>
+									<span className="px-1">{item.quantity}</span>
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => updateQuantity(item.id, item.quantity + 1)}
+									>
+										+
+									</Button>
+								</div>
+							</div>
+						</div>
+						<div className="text-right mt-1">
+							<Button
+								variant="ghost"
+								size="sm"
+								onClick={() => removeFromCart(item.id)}
+								className="text-red-600"
+							>
+								Remove
+							</Button>
+						</div>
+					</div>
+				))}
 			</div>
 		</div>
 	);
