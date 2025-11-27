@@ -1,16 +1,32 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { IconLoader2 } from "@tabler/icons-react";
-import { X } from "lucide-react";
+import { Car, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { useState } from "react";
 
+const categories = Array.from({ length: 20 }, (_, i) => `Category ${i + 1}`);
+const products = Array.from({ length: 30 }, (_, i) => ({
+	id: i + 1,
+	name: `Product ${i + 1}`,
+	price: parseFloat((Math.random() * 20 + 1).toFixed(2)),
+	category: categories[i % categories.length],
+	image: "/placeholder.png",
+}));
+
 const POS = () => {
 	const { status } = useSession();
 	const [cartVisible, setCartVisible] = useState(false);
+	const [selectedCategory, setSelectedCatetory] = useState("All");
+	const [search, setSearch] = useState("");
+	const [cart, setCart] = useState([]);
+	const [discount, setDiscount] = useState(5);
+	const [taxRate, setTaxRate] = useState(0.1);
 
 	if (status === "loading") {
 		return (
@@ -18,6 +34,15 @@ const POS = () => {
 		);
 	}
 	if (status === "unauthenticated") redirect("/login");
+
+	const fillteredProducts = products.filter(
+		(p) =>
+			selectedCategory === "All" ||
+			(p.category === selectedCategory &&
+				p.name.toLowerCase().includes(search.toLowerCase()))
+	);
+
+	const addToCart = (product) => {};
 
 	return (
 		<div className="flex flex-col md:flex-row h-screen relative bg-background text-foreground">
@@ -40,6 +65,53 @@ const POS = () => {
 							</Link>
 						</div>
 					</div>
+					<Input
+						placeholder="Search products..."
+						value={search}
+						onChange={(e) => setSearch(e.target.value)}
+						className="mb-2 w-full"
+					/>
+
+					<div className="flex gap-2 overflow-x-auto sticky top-[6.5rem] bg-background py-2 z-10">
+						{["All", ...categories].map((cat) => (
+							<Button
+								key={cat}
+								variant={cat === selectedCategory ? "default" : "outline"}
+								onClick={() => setSelectedCatetory(cat)}
+								className="whitespace-nowrap"
+							>
+								{cat}
+							</Button>
+						))}
+					</div>
+				</div>
+
+				<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+					{fillteredProducts.map((product, index) => (
+						<Card
+							key={index}
+							onClick={() => addToCart(product)}
+							className="
+                        w-full cursor-pointer overflow-hidden rounded-lg border border-primary shadow-sm p-0 hover:opacity-80"
+						>
+							<img
+								src="./product.svg"
+								alt="Product image"
+								width={600}
+								height={400}
+								className="h-48 w-full object-cover"
+								style={{ aspectRatio: "600/400", objectFit: "cover" }}
+							/>
+							<CardContent className="p-4 pt-0">
+								<div className="flex items-center justify-between">
+									<h3 className="text-base font-semibold">{product.name}</h3>
+									<span className="text-2xl font-bold text-primary">
+										${product.price}
+									</span>
+								</div>
+							</CardContent>
+						</Card>
+					))}
 				</div>
 			</div>
 
