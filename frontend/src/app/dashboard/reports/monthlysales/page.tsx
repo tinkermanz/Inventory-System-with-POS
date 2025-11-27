@@ -1,0 +1,199 @@
+"use client";
+
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
+import { getColumns } from "./features/colums";
+import { DataTable } from "@/components/data-table";
+import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import axiosInstance from "@/lib/axios";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import {
+	ChevronLeft,
+	ChevronRight,
+	ChevronsLeft,
+	ChevronsRight,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+
+const page = () => {
+	const [sales, setSales] = useState([]);
+	const [loading, setLoading] = useState(false);
+	const [meta, setMeta] = useState(null);
+	const [page, setPage] = useState(1);
+	const [pageSize, setPageSize] = useState(10);
+	const [filters, setFilters] = useState({ name: "", description: "" });
+
+	const handleFilterChange = (key, value) => {
+		setFilters((prev) => ({ ...prev, [key]: value }));
+		setPage(1);
+	};
+
+	const buildQuery = () => {
+		const query = new URLSearchParams();
+		query.set("pagination[page]", String(page));
+		query.set("pagination[pageSize]", String(pageSize));
+
+		if (filters.invoice_number) {
+			query.set("filters[invoice_number][$eqi]", filters.invoice_number);
+		}
+		if (filters.customer_name) {
+			query.set("filters[customer_name][$containsi]", filters.customer_name);
+		}
+		if (filters.customer_phone) {
+			query.set("filters[customer_phone][$containsi]", filters.customer_phone);
+		}
+		if (filters.customer_email) {
+			query.set("filters[customer_email][$containsi]", filters.customer_email);
+		}
+
+		const now = new Date();
+		const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+		const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+		query.set("filters[date][$gte]", startOfMonth.toISOString());
+		query.set("filters[date][$lt]", endOfMonth.toISOString());
+
+		return query.toString();
+	};
+
+	const fetchData = () => {
+		setLoading(true);
+		axiosInstance
+			.get(`/api/sales?${buildQuery()}`)
+			.then((response) => {
+				setSales(response.data.data);
+				setMeta(response.data.meta.pagination);
+			})
+			.catch((error) => {
+				console.error("Failed to fetch sales", error);
+			})
+			.finally(() => setLoading(false));
+	};
+
+	useEffect(() => {
+		fetchData();
+	}, [page, pageSize, filters]);
+
+	const handlePageSizeChange = (value: String) => {
+		setPageSize(Number(value));
+		setPage(1);
+	};
+	const onDelete = async (item) => {
+		try {
+			await axiosInstance.delete(`/api/sales/${item.documentId}`);
+			await fetchData();
+			toast.success("Sale sucessfully deleted");
+		} catch (err) {
+			console.log("Deleted Failed !!");
+			toast.error("Failed to delete sale");
+		}
+	};
+
+	const columns = getColumns(filters, handleFilterChange, onDelete);
+
+	return (
+		<div className="py-4 md:py-6 px-4 lg:px-6">
+			<Card className="@continer/card">
+				<CardHeader>
+					<CardTitle>Monthly Sales</CardTitle>
+					<CardDescription>
+						<span>List monthly of sales</span>
+					</CardDescription>
+				</CardHeader>
+
+				<CardContent>
+					{loading ? (
+						<p className="text-muted-foreground">Loading...</p>
+					) : (
+						<DataTable columns={columns} data={sales} />
+					)}
+					<div className="flex justify-between items-center mt-4 text-sm text-muted-foreground">
+						{meta && (
+							<>
+								{sales.length === 0
+									? "No rows"
+									: `Showing ${(meta.page - 1) * meta.pageSize + 1} to ${
+											(meta.page - 1) * meta.pageSize + sales.length
+									  }
+                                       of ${meta.total} rows`}
+							</>
+						)}
+						<div className="flex items-center gap-2">
+							<Select
+								value={String(pageSize)}
+								onValueChange={handlePageSizeChange}
+							>
+								<SelectTrigger>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="10">10</SelectItem>
+									<SelectItem value="25">25</SelectItem>
+									<SelectItem value="50">50</SelectItem>
+								</SelectContent>
+							</Select>
+							<span>Rows per page</span>
+						</div>
+						<span className="whitespace-nowrap">
+							Page {meta?.page} of {meta?.pageCount}
+						</span>
+						<div className="flex gap-1">
+							<Button
+								variant="outline"
+								size="icon"
+								className="h-8 w-8"
+								onClick={() => setPage(1)}
+								disabled={page === 1}
+							>
+								<ChevronsLeft />
+							</Button>
+							<Button
+								variant="outline"
+								size="icon"
+								className="h-8 w-8"
+								onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+								disabled={page === 1}
+							>
+								<ChevronLeft />
+							</Button>
+							<Button
+								variant="outline"
+								size="icon"
+								className="h-8 w-8"
+								onClick={() =>
+									setPage((prev) => Math.min(prev + 1, meta?.pageCount || 1))
+								}
+								disabled={page === meta?.pageCount}
+							>
+								<ChevronRight />
+							</Button>
+							<Button
+								variant="outline"
+								size="icon"
+								className="h-8 w-8"
+								onClick={() => setPage(meta?.pageCount)}
+								disabled={page === meta?.pageCount}
+							>
+								<ChevronsRight />
+							</Button>
+						</div>
+					</div>
+				</CardContent>
+			</Card>
+		</div>
+	);
+};
+
+export default page;
