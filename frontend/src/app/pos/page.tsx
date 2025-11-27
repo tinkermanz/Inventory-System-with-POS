@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@radix-ui/react-dropdown-menu";
 import { IconLoader2 } from "@tabler/icons-react";
 import { Car, X } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -27,10 +28,11 @@ const POS = () => {
 	const [cart, setCart] = useState([]);
 	const [discount, setDiscount] = useState(5);
 	const [taxRate, setTaxRate] = useState(0.1);
+	const [saving, setSaving] = useState(false);
 
 	if (status === "loading") {
 		return (
-			<IconLoader2 className="size-10 animate-spin mx0-auto h-screen text-gray-500" />
+			<IconLoader2 className="size-10 animate-spin mx-auto h-screen text-gray-500" />
 		);
 	}
 	if (status === "unauthenticated") redirect("/login");
@@ -41,6 +43,8 @@ const POS = () => {
 			(p.category === selectedCategory &&
 				p.name.toLowerCase().includes(search.toLowerCase()))
 	);
+
+	const handleSave = () => {};
 
 	const addToCart = (product) => {
 		setCart((prev) => {
@@ -67,6 +71,14 @@ const POS = () => {
 	const removeFromCart = (id) => {
 		setCart((prev) => prev.filter((item) => item.id !== id));
 	};
+
+	const subtotal = cart.reduce(
+		(sum, item) => sum + item.quantity * item.price,
+		0
+	);
+
+	const tax = (subtotal - discount) * taxRate;
+	const total = subtotal - discount + tax;
 
 	return (
 		<div className="flex flex-col md:flex-row h-screen relative bg-background text-foreground">
@@ -203,6 +215,47 @@ const POS = () => {
 						</div>
 					</div>
 				))}
+
+				{cart.length > 0 && (
+					<div className="mt-6">
+						<div className="flex justify-between text-sm mb-1">
+							<span>Subtotal:</span>
+							<span>${subtotal.toFixed(2)}</span>
+						</div>
+						<div className="flex justify-between text-sm mb-1">
+							<span>Discount:</span>
+							<span>
+								<Input
+									type="number"
+									value={discount}
+									onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
+									className="w-20 text-right h-7 px-1"
+								/>
+							</span>
+						</div>
+						<div className="flex justify-between text-sm mb-1">
+							<span>Tax (%):</span>
+							<span>
+								<Input
+									type="number"
+									value={taxRate * 100}
+									onChange={(e) =>
+										setTaxRate((parseFloat(e.target.value) || 0) / 100)
+									}
+									className="w-20 text-right h-7 px-1"
+								/>
+							</span>
+						</div>
+						<Separator className="my-2" />
+						<div className="flex justify-between font-bold text-lg">
+							<span>Total:</span>
+							<span>${total.toFixed(2)}</span>
+						</div>
+						<Button className="w-full mt-4" onClick={handleSave}>
+							{saving ? "Saving..." : "Checkout"}
+						</Button>
+					</div>
+				)}
 			</div>
 		</div>
 	);
