@@ -25,15 +25,19 @@ const POS = () => {
 	const [discount, setDiscount] = useState(5);
 	const [taxRate, setTaxRate] = useState(0.1);
 	const [saving, setSaving] = useState(false);
+	const [loadingCategories, setLoadingCategories] = useState(false);
 	const [categories, setCategories] = useState([]);
 
 	const fetchCategories = async () => {
+		setLoadingCategories(true);
 		try {
 			const res = await axiosInstance.get("/api/categories");
 			setCategories(res.data.data);
 		} catch (err) {
 			toast.error("Failed to fetch categories");
 			console.error("Failed to fetch categories", err);
+		} finally {
+			setLoadingCategories(false);
 		}
 	};
 	useEffect(() => {
@@ -52,7 +56,7 @@ const POS = () => {
 		name: `Product ${i + 1}`,
 		price: parseFloat((Math.random() * 20 + 1).toFixed(2)),
 		category: categories[i % categories.length],
-		image: "/placeholder.png",
+		image: "/product.jpeg",
 	}));
 
 	const fillteredProducts = products.filter(
@@ -127,16 +131,23 @@ const POS = () => {
 					/>
 
 					<div className="flex gap-2 overflow-x-auto sticky top-[6.5rem] bg-background py-2 z-10">
-						{[{ id: null, name: "All" }, ...categories].map((cat) => (
-							<Button
-								key={cat?.id ?? "all"}
-								variant={cat?.id === selectedCategory ? "default" : "outline"}
-								onClick={() => setSelectedCatetory(cat?.id)}
-								className="whitespace-nowrap"
-							>
-								{cat?.name}
-							</Button>
-						))}
+						{loadingCategories ? (
+							<div className="flex items-center gap-2 mt-10 w-full">
+								<IconLoader2 className="size-5 animate-spin text-gray-500" />
+								<p>Loading categories...</p>
+							</div>
+						) : (
+							[{ id: null, name: "All" }, ...categories].map((cat) => (
+								<Button
+									key={cat?.id ?? "all"}
+									variant={cat?.id === selectedCategory ? "default" : "outline"}
+									onClick={() => setSelectedCatetory(cat?.id)}
+									className="whitespace-nowrap"
+								>
+									{cat?.name}
+								</Button>
+							))
+						)}
 					</div>
 				</div>
 
@@ -149,7 +160,7 @@ const POS = () => {
                         w-full cursor-pointer overflow-hidden rounded-lg border border-primary shadow-sm p-0 hover:opacity-80"
 						>
 							<img
-								src="./product.svg"
+								src="./product.jpeg"
 								alt="Product image"
 								width={600}
 								height={400}
