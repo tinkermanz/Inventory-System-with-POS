@@ -12,14 +12,22 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { toast } from "sonner";
-import { number } from "zod";
+import { stat } from "fs";
 
 // const categories = Array.from({ length: 20 }, (_, i) => `Category ${i + 1}`);
+
+/* const products = Array.from({ length: 30 }, (_, i) => ({
+	id: i + 1,
+	name: `Product ${i + 1}`,
+	price: parseFloat((Math.random() * 20 + 1).toFixed(2)),
+	category: categories[i % categories.length],
+	image: "/product.jpeg",
+})); */
 
 const POS = () => {
 	const { status } = useSession();
 	const [cartVisible, setCartVisible] = useState(false);
-	const [selectedCategory, setSelectedCatetory] = useState("All");
+	const [selectedCategory, setSelectedCatetory] = useState(null);
 	const [search, setSearch] = useState("");
 	const [cart, setCart] = useState([]);
 	const [discount, setDiscount] = useState(5);
@@ -27,6 +35,9 @@ const POS = () => {
 	const [saving, setSaving] = useState(false);
 	const [loadingCategories, setLoadingCategories] = useState(false);
 	const [categories, setCategories] = useState([]);
+	const [products, setProducts] = useState([]);
+	const [loadingProducts, setLoadingProducts] = useState(false);
+	const [debouncedSearch, setDebouncedSearch] = useState("");
 
 	const fetchCategories = async () => {
 		setLoadingCategories(true);
@@ -40,9 +51,51 @@ const POS = () => {
 			setLoadingCategories(false);
 		}
 	};
+
+	const fetchProducts = async () => {
+		setLoadingProducts(true);
+		try {
+			const params = new URLSearchParams();
+
+			params.append("populate[0]", "images");
+			if (debouncedSearch) {
+				params.append("filters[name][$containsi]", debouncedSearch);
+			}
+
+			if (selectedCategory !== null) {
+				params.append("filters[category][id][$eqi]", selectedCategory);
+			}
+
+			const res = await axiosInstance.get(`/api/products?${params.toString()}`);
+
+			setProducts(res.data.data);
+			toast.success("Products fetched successfully");
+		} catch (err) {
+			console.error("Failed to fetch Products");
+			toast.error("Failed to fetch Products");
+		} finally {
+			setLoadingProducts(false);
+		}
+	};
+
+	// Debounce the search input
 	useEffect(() => {
-		if (status === "authenticated") fetchCategories();
+		const timer = setTimeout(() => {
+			setDebouncedSearch(search);
+		}, 500);
+
+		return () => clearTimeout(timer);
+	}, [search]);
+
+	useEffect(() => {
+		if (status === "authenticated") {
+			fetchCategories();
+		}
 	}, [status]);
+
+	useEffect(() => {
+		fetchProducts();
+	}, [debouncedSearch, selectedCategory, status]);
 
 	if (status === "loading") {
 		return (
@@ -51,20 +104,12 @@ const POS = () => {
 	}
 	if (status === "unauthenticated") redirect("/login");
 
-	const products = Array.from({ length: 30 }, (_, i) => ({
-		id: i + 1,
-		name: `Product ${i + 1}`,
-		price: parseFloat((Math.random() * 20 + 1).toFixed(2)),
-		category: categories[i % categories.length],
-		image: "/product.jpeg",
-	}));
-
-	const fillteredProducts = products.filter(
+	/* const fillteredProducts = products.filter(
 		(p) =>
 			selectedCategory === "All" ||
 			(p.category === selectedCategory &&
 				p.name.toLowerCase().includes(search.toLowerCase()))
-	);
+	); */
 
 	const handleSave = () => {};
 
@@ -152,31 +197,42 @@ const POS = () => {
 				</div>
 
 				<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-					{fillteredProducts.map((product, index) => (
-						<Card
-							key={index}
-							onClick={() => addToCart(product)}
-							className="
+					{loadingProducts ? (
+						<div className="flex items-center gap-2 mt-10 w-full">
+							<IconLoader2 className="size-5 animate-spin text-gray-500" />
+							<p>Loading products...</p>
+						</div>
+					) : (
+						products.map((product, index) => (
+							<Card
+								key={index}
+								onClick={() => addToCart(product)}
+								className="
                         w-full cursor-pointer overflow-hidden rounded-lg border border-primary shadow-sm p-0 hover:opacity-80"
-						>
-							<img
-								src="./product.jpeg"
-								alt="Product image"
-								width={600}
-								height={400}
-								className="h-48 w-full object-cover"
-								style={{ aspectRatio: "600/400", objectFit: "cover" }}
-							/>
-							<CardContent className="p-4 pt-0">
-								<div className="flex items-center justify-between">
-									<h3 className="text-base font-semibold">{product.name}</h3>
-									<span className="text-2xl font-bold text-primary">
-										${product.price}
-									</span>
-								</div>
-							</CardContent>
-						</Card>
-					))}
+							>
+								<img
+									src={
+										`${
+											process.env.NEXT_PUBLIC_STRAPI_URL + product.images.url
+										}` || "/product.jpeg"
+									}
+									alt="Product image"
+									width={600}
+									height={400}
+									className="h-48 w-full object-cover"
+									style={{ aspectRatio: "600/400", objectFit: "cover" }}
+								/>
+								<CardContent className="p-4 pt-0">
+									<div className="flex items-center justify-between">
+										<h3 className="text-base font-semibold">{product.name}</h3>
+										<span className="text-2xl font-bold text-primary">
+											${product.price}
+										</span>
+									</div>
+								</CardContent>
+							</Card>
+						))
+					)}
 				</div>
 			</div>
 
