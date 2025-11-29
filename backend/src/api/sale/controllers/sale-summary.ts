@@ -103,4 +103,39 @@ module.exports = {
 
 		return { data: summaries };
 	},
+
+	async getChartsData(ctx) {
+		try {
+			const now = new Date();
+			// first day of the current month
+			const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+			// last day of the current month
+			const endOfMonth = new Date(
+				now.getFullYear(),
+				now.getMonth() + 1,
+				0,
+				23,
+				59,
+				59,
+				999
+			);
+
+			const sales = await strapi.entityService.findMany("api::sale.sale", {
+				filters: {
+					date: {
+						$gte: startOfMonth,
+						$lte: endOfMonth,
+					},
+				},
+				fields: ["date", "total"],
+				pagination: { limit: -1 },
+				sort: ["date:asc"],
+			});
+
+			ctx.body = sales;
+		} catch (err) {
+			console.error("Error in getChartData", err);
+			return ctx.throw(500, "An error occurred while fetching sales data");
+		}
+	},
 };
