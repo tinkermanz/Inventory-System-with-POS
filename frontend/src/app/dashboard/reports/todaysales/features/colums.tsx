@@ -32,7 +32,11 @@ export type Payment = {
 	email: string;
 };
 
-export const getColumns = (filters, handleFilterChange, onDelete) => [
+export const getColumns = (
+	filters: any,
+	handleFilterChange: any,
+	onDelete: any
+) => [
 	{
 		accessorKey: "invoice_number",
 		header: () => (
@@ -40,10 +44,10 @@ export const getColumns = (filters, handleFilterChange, onDelete) => [
 				label="Invoice Number"
 				placeholder="Filter Invoice number..."
 				value={filters.invoice_number || ""}
-				onChange={(val) => handleFilterChange("invoice_number", val)}
+				onChange={(val: any) => handleFilterChange("invoice_number", val)}
 			/>
 		),
-		cell: (info) => info.getValue(),
+		cell: (info: any) => info.getValue(),
 	},
 	{
 		accessorKey: "customer_name",
@@ -52,10 +56,10 @@ export const getColumns = (filters, handleFilterChange, onDelete) => [
 				label="Customer Name"
 				placeholder="Filter customer name"
 				value={filters.customer_name || ""}
-				onChange={(val) => handleFilterChange("customer_name", val)}
+				onChange={(val: any) => handleFilterChange("customer_name", val)}
 			/>
 		),
-		cell: (info) => info.getValue(),
+		cell: (info: any) => info.getValue(),
 	},
 	{
 		accessorKey: "customer_phone",
@@ -64,10 +68,10 @@ export const getColumns = (filters, handleFilterChange, onDelete) => [
 				label="Customer phone"
 				placeholder="Filter customer phone"
 				value={filters.customer_phone || ""}
-				onChange={(val) => handleFilterChange("customer_phone", val)}
+				onChange={(val: any) => handleFilterChange("customer_phone", val)}
 			/>
 		),
-		cell: (info) => info.getValue(),
+		cell: (info: any) => info.getValue(),
 	},
 	{
 		accessorKey: "customer_email",

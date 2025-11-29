@@ -35,7 +35,6 @@ const page = () => {
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState(10);
 	const [filters, setFilters] = useState({ name: "", description: "" });
-	const router = useRouter();
 
 	const handleFilterChange = (key, value) => {
 		setFilters((prev) => ({ ...prev, [key]: value }));
@@ -102,7 +101,7 @@ const page = () => {
 		}
 	};
 
-	const columns = getColumns(filters, handleFilterChange, onDelete);
+	const columns = getColumns(filters as any, handleFilterChange, onDelete);
 
 	return (
 		<div className="py-4 md:py-6 px-4 lg:px-6">

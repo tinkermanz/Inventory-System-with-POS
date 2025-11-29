@@ -1,5 +1,12 @@
-import NextAuth from "next-auth";
+import NextAuth, { User } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+
+interface CustomUser extends User {
+	jwt?: string;
+	id: string; // Assuming id is always present
+	firstName?: string;
+	lastName?: string;
+}
 
 const handler = NextAuth({
 	providers: [
@@ -42,18 +49,26 @@ const handler = NextAuth({
 	callbacks: {
 		async jwt({ token, user }) {
 			if (user) {
-				token.jwt = user.jwt;
+				/* token.jwt = user.jwt;
 				token.id = user.id;
 				token.firstName = user.firstName;
-				token.lastName = user.lastName;
+				token.lastName = user.lastName; */
+				const customUser = user as CustomUser;
+				token.jwt = customUser.jwt;
+				token.id = customUser.id;
+				token.firstName = customUser.firstName;
+				token.lastName = customUser.lastName;
 			}
 			return token;
 		},
 		async session({ session, token }) {
-			session.user.id = token.id;
-			session.user.firstName = token.firstName;
-			session.user.lastName = token.lastName;
-			session.jwt = token.jwt;
+			if (session.user) {
+				const user: any = session.user;
+				user.id = token.id;
+				user.firstName = token.firstName;
+				user.lastName = token.lastName;
+				(session as any).jwt = token.jwt;
+			}
 			return session;
 		},
 	},
