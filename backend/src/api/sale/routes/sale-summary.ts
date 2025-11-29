@@ -9,5 +9,14 @@ module.exports = {
 				middlewares: [],
 			},
 		},
+		{
+			method: "GET",
+			path: "/sales/summary/",
+			handler: "sale-summary.getAllSummaries",
+			config: {
+				policies: [],
+				middlewares: [],
+			},
+		},
 	],
 };

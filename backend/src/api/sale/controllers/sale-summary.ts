@@ -90,4 +90,17 @@ module.exports = {
 			return ctx.throw(500, "An error occurred while fetching sales data");
 		}
 	},
+
+	async getAllSummaries(ctx) {
+		const periods = ["month", "last-month", "two-weeks", "week"];
+		const summaries = {};
+
+		for (const period of periods) {
+			const periodCtx = { ...ctx, params: { period } };
+			const result = await this.getSummary(periodCtx);
+			summaries[period] = result.data;
+		}
+
+		return { data: summaries };
+	},
 };
