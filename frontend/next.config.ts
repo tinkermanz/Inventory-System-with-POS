@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
 	images: {
 		remotePatterns: [
 			new URL("http://localhost:8080/**"),
-			new URL("https://inventory-system-with-pos.onrender.com/**"),
+			new URL("https://harmonious-happiness-97ac89a0ad.strapiapp.com/**"),
 		],
 	},
 };
